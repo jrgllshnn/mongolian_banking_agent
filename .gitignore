@@ -1,0 +1,12 @@
+# Secrets
+.env
+.env.local
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Local settings and system files
+.claude/settings.local.json
+.DS_Store
