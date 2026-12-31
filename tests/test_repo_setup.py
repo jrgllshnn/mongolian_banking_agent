@@ -8,9 +8,12 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SECRET_FILES = [".env", ".env.local"]
-OPENROUTER_KEY = re.compile(rb"sk-or-v1-[A-Za-z0-9]{20,}")
+# Google AI Studio keys (old and new kinds) and Groq keys.
+API_KEY = re.compile(rb"AIza[A-Za-z0-9_-]{30,}|AQ\.[A-Za-z0-9_-]{20,}|gsk_[A-Za-z0-9]{20,}")
 
 
 def run_git(*args):
@@ -61,7 +64,7 @@ def test_claude_settings_deny_reading_secret_files():
         assert f"Read({path})" in deny, f"Read({path}) is missing from the deny list"
 
 
-def test_no_tracked_file_contains_an_openrouter_key():
+def test_no_tracked_file_contains_an_api_key():
     files_with_key = []
     for name in tracked_files():
         if Path(name).name in SECRET_FILES:
@@ -69,7 +72,26 @@ def test_no_tracked_file_contains_an_openrouter_key():
         path = REPO_ROOT / name
         if not path.is_file():
             continue  # Tracked but deleted from the working tree.
-        if OPENROUTER_KEY.search(path.read_bytes()):
+        if API_KEY.search(path.read_bytes()):
             files_with_key.append(name)
     # The message names the files only. It never shows the matched text.
-    assert not files_with_key, f"Possible OpenRouter key in: {files_with_key}"
+    assert not files_with_key, f"Possible API key in: {files_with_key}"
+
+
+# The fake keys are built in code, so no complete key is written in this file.
+@pytest.mark.parametrize(
+    "fake_key",
+    [
+        "AIza" + "Ab1_-" * 7,
+        "AQ." + "Ab1_-" * 8,
+        "gsk_" + "Ab1" * 18,
+    ],
+    ids=["google old", "google new", "groq"],
+)
+def test_api_key_pattern_catches_each_kind(fake_key):
+    assert API_KEY.search(fake_key.encode())
+
+
+@pytest.mark.parametrize("text", ["GEMINI_API_KEY=", "GROQ_API_KEY=", "gsk_short"])
+def test_api_key_pattern_ignores_text_that_is_not_a_key(text):
+    assert not API_KEY.search(text.encode())
