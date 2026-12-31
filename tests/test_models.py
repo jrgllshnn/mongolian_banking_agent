@@ -8,11 +8,12 @@ import requests
 
 from bank_agent.agent import run_agent
 from bank_agent.bank import create_bank
-from bank_agent.models import ModelError, make_model
+from bank_agent.models import MODELS, ModelError, make_model
 from bank_agent.tools import TOOLS
 
 KEY = "made-up-key-123"
-URL = "https://api.groq.com/openai/v1/chat/completions"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+GOOGLE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 MESSAGES = [{"role": "user", "content": "Hello"}]
 REPLY = {"role": "assistant", "content": "Hello! How can I help?"}
 GOOD_FUNCTION = {"name": "get_balance", "arguments": '{"account_id": 1001}'}
@@ -59,10 +60,15 @@ def error_from(result):
 
 
 @pytest.mark.parametrize(
-    ("name", "model_id"),
-    [("qwen", "qwen/qwen3.8-27b"), ("gpt-oss", "openai/gpt-oss-120b")],
+    ("name", "url", "model_id"),
+    [
+        ("qwen", GROQ_URL, "qwen/qwen3.8-27b"),
+        ("gpt-oss", GROQ_URL, "openai/gpt-oss-120b"),
+        ("gemini", GOOGLE_URL, "gemini-3.8-flash"),
+        ("gemma", GOOGLE_URL, "gemma-4-31b-it"),
+    ],
 )
-def test_sends_the_right_request(name, model_id):
+def test_sends_the_right_request(name, url, model_id):
     post = FakePost(answer(REPLY))
 
     result = make_model(name, KEY, post)(MESSAGES, TOOLS)
@@ -70,7 +76,7 @@ def test_sends_the_right_request(name, model_id):
     assert result == REPLY
     assert post.calls == [
         {
-            "url": URL,
+            "url": url,
             "headers": {"Authorization": f"Bearer {KEY}"},
             "json": {
                 "model": model_id,
@@ -82,6 +88,19 @@ def test_sends_the_right_request(name, model_id):
             "timeout": 60,
         }
     ]
+
+
+@pytest.mark.parametrize(
+    ("name", "key_name"),
+    [
+        ("qwen", "GROQ_API_KEY"),
+        ("gpt-oss", "GROQ_API_KEY"),
+        ("gemini", "GEMINI_API_KEY"),
+        ("gemma", "GEMINI_API_KEY"),
+    ],
+)
+def test_uses_the_right_key_name(name, key_name):
+    assert MODELS[name]["key_name"] == key_name
 
 
 def test_full_run_with_the_agent():
@@ -108,6 +127,24 @@ def test_full_run_with_the_agent():
     assert second_messages[2] == asks_for_balance
     assert second_messages[3]["tool_call_id"] == "call_1"
     assert json.loads(second_messages[3]["content"]) == balance
+
+
+def test_extra_field_in_a_tool_call_is_sent_back_unchanged():
+    # Google's models can use such a field to continue their reasoning.
+    call = {
+        "id": "call_1",
+        "type": "function",
+        "function": GOOD_FUNCTION,
+        "extra_content": {"google": {"thought_signature": "made-up-signature"}},
+    }
+    post = FakePost(answer({"role": "assistant", "tool_calls": [call]}), answer(REPLY))
+    bank = create_bank()
+
+    run_agent(bank, "Show my balance", make_model("gemini", KEY, post))
+    bank.close()
+
+    assert len(post.calls) == 2
+    assert post.calls[1]["json"]["messages"][2]["tool_calls"] == [call]
 
 
 def test_bad_status_shows_the_status_and_the_answer():

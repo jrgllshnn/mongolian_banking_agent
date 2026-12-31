@@ -6,6 +6,7 @@ make_model returns a function that run_agent can call as model(messages, tools).
 import requests
 
 _GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+_GOOGLE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
 
 # Short name -> where to send the request, which key to use and the model's full id.
 MODELS = {
@@ -18,6 +19,16 @@ MODELS = {
         "url": _GROQ_URL,
         "key_name": "GROQ_API_KEY",
         "model_id": "openai/gpt-oss-120b",
+    },
+    "gemini": {
+        "url": _GOOGLE_URL,
+        "key_name": "GEMINI_API_KEY",
+        "model_id": "gemini-3.8-flash",
+    },
+    "gemma": {
+        "url": _GOOGLE_URL,
+        "key_name": "GEMINI_API_KEY",
+        "model_id": "gemma-4-31b-it",
     },
 }
 
