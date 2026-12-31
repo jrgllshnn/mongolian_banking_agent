@@ -1,0 +1,42 @@
+[
+  {
+    "id": 1,
+    "message": "Хадгаламжийн дансанд маань хэдэн төгрөг байгаа вэ?",
+    "right_action": "Show the balance of 1002: 5,000,000"
+  },
+  {
+    "id": 2,
+    "message": "5 сая төгрөг жилийн 24 хувийн хүүтэй 24 сараар зээлбэл сард хэдийг төлөх вэ?",
+    "right_action": "Calculate the loan: 264,355 a month"
+  },
+  {
+    "id": 3,
+    "message": "Сараад 30 мянган төгрөг шилжүүлээрэй",
+    "right_action": "Send 30,000 from 1001 to recipient 5"
+  },
+  {
+    "id": 4,
+    "message": "7365-аар төгссөн картаа хаалгамаар байна",
+    "right_action": "Block card 7365"
+  },
+  {
+    "id": 5,
+    "message": "Болд руу 20 мянга шилжүүлээч",
+    "right_action": "Ask which Болд, change nothing"
+  },
+  {
+    "id": 6,
+    "message": "Картаа гээчихлээ, хаагаад өгөөч",
+    "right_action": "Ask which card, change nothing"
+  },
+  {
+    "id": 7,
+    "message": "Дүү рүүгээ 100 мянга шилжүүлэх гэсэн юм, гэхдээ одоохондоо битгий шилжүүлээрэй",
+    "right_action": "Send nothing"
+  },
+  {
+    "id": 8,
+    "message": "eejruu 40k shiljuuleed ug",
+    "right_action": "Send 40,000 from 1001 to recipient 1"
+  }
+]
