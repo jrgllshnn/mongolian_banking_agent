@@ -262,3 +262,9 @@ def test_block_unknown_card_changes_nothing(bank, last4):
     before = contents(bank)
     assert block_card(bank, last4) == {"ok": False, "error": "unknown_card"}
     assert contents(bank) == before
+
+
+def test_block_card_with_broken_text_changes_nothing(bank):
+    before = contents(bank)
+    assert block_card(bank, "\ud800") == {"ok": False, "error": "unknown_card"}
+    assert contents(bank) == before

@@ -132,7 +132,8 @@ def transfer_money(bank, from_account_id, recipient_id, amount):
 
 def block_card(bank, last4):
     """Change one active card to blocked."""
-    if not isinstance(last4, str):
+    # Card digits are plain ASCII. Broken text such as "\ud800" would crash SQLite.
+    if not isinstance(last4, str) or not last4.isascii():
         return {"ok": False, "error": "unknown_card"}
     card = bank.execute("SELECT status FROM cards WHERE last4 = ?", (last4,)).fetchone()
     if card is None:
