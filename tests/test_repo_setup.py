@@ -20,6 +20,7 @@ def run_git(*args):
         cwd=REPO_ROOT,
         capture_output=True,
         text=True,
+        check=False,
     )
 
 
