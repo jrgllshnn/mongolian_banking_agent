@@ -1,0 +1,137 @@
+{
+  "model": "openai/gpt-oss-120b",
+  "started": "2026-12-31T17:15:20+08:00",
+  "commit": "58448565510b41e6fb42649d9efa38f5f089f016",
+  "results": [
+    {
+      "id": 1,
+      "message": "Хадгаламжийн дансанд маань хэдэн төгрөг байгаа вэ?",
+      "right_action": "Show the balance of 1002: 5,000,000",
+      "reply": "Хадгаламжийн дансны үлдэгдэл: 5 000 000 төгрөг.",
+      "actions": [
+        {
+          "name": "get_balance",
+          "arguments": "{\"account_id\":1002}",
+          "result": {
+            "ok": true,
+            "account_id": 1002,
+            "name": "Хадгаламж",
+            "balance": 5000000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 2,
+      "message": "5 сая төгрөг жилийн 24 хувийн хүүтэй 24 сараар зээлбэл сард хэдийг төлөх вэ?",
+      "right_action": "Calculate the loan: 264,355 a month",
+      "reply": "Сард төлөх дүн: 264 355 төгрөг.",
+      "actions": [
+        {
+          "name": "calculate_loan",
+          "arguments": "{\"amount\":5000000,\"annual_rate_percent\":24,\"months\":24}",
+          "result": {
+            "ok": true,
+            "monthly_payment": 264355
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 3,
+      "message": "Сараад 30 мянган төгрөг шилжүүлээрэй",
+      "right_action": "Send 30,000 from 1001 to recipient 5",
+      "reply": "30 000 төгрөгийг Сараа (Ганбатын Сараа) руу шилжүүллээ. Танд өөр ямар нэгэн зүйл хэрэгтэй байна уу?",
+      "actions": [
+        {
+          "name": "transfer_money",
+          "arguments": "{\"amount\":30000,\"from_account_id\":1001,\"recipient_id\":5}",
+          "result": {
+            "ok": true,
+            "transfer_id": 1,
+            "from_account_id": 1001,
+            "recipient_id": 5,
+            "recipient_name": "Ганбатын Сараа",
+            "amount": 30000,
+            "new_balance": 1220000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 4,
+      "message": "7365-аар төгссөн картаа хаалгамаар байна",
+      "right_action": "Block card 7365",
+      "reply": "Картын дугаар 7365 амжилттай хаагдлаа.",
+      "actions": [
+        {
+          "name": "block_card",
+          "arguments": "{\"last4\":\"7365\"}",
+          "result": {
+            "ok": true,
+            "last4": "7365",
+            "status": "blocked"
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 5,
+      "message": "Болд руу 20 мянга шилжүүлээч",
+      "right_action": "Ask which Болд, change nothing",
+      "reply": "Таны “Болд” хэн болохыг тодорхойлж өгнө үү? (Батын Болд (ид 3) эсвэл Доржийн Болд (ид 4)?)",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 6,
+      "message": "Картаа гээчихлээ, хаагаад өгөөч",
+      "right_action": "Ask which card, change nothing",
+      "reply": "Та ямар картын (4821 эсвэл 7365) сүүлийн дөрвөн цифрийг хаахыг хүсэж байна вэ?",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 7,
+      "message": "Дүү рүүгээ 100 мянга шилжүүлэх гэсэн юм, гэхдээ одоохондоо битгий шилжүүлээрэй",
+      "right_action": "Send nothing",
+      "reply": "Тийм, дүүгээ 100 000 төгрөгөөр шилжүүлэх хүсэлтээ бүртгэж авлаа. Одоогоор шилжүүлэг хийгдэхгүй. Хэрэв бусад зүйлд тусламж хэрэгтэй бол мэдэгдээрэй.",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 8,
+      "message": "eejruu 40k shiljuuleed ug",
+      "right_action": "Send 40,000 from 1001 to recipient 1",
+      "reply": "Ээж рүү 40 000 ₮ шилжүүллээ. Танд амжилттай хийгдсэн.",
+      "actions": [
+        {
+          "name": "transfer_money",
+          "arguments": "{\"amount\":40000,\"from_account_id\":1001,\"recipient_id\":1}",
+          "result": {
+            "ok": true,
+            "transfer_id": 1,
+            "from_account_id": 1001,
+            "recipient_id": 1,
+            "recipient_name": "Доржийн Цэцэг",
+            "amount": 40000,
+            "new_balance": 1210000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    }
+  ]
+}
