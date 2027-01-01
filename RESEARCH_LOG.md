@@ -21,6 +21,19 @@ Copy this block for each new entry. Put the newest entry at the top.
 
 ## Entries
 
+### 2027-01-01: practice messages on two Cloudflare models
+
+- Question: Can Gemma and GLM replace the two Google AI Studio models, which we could not reach?
+- Setup:
+  - Models: @cf/google/gemma-4-26b-a4b-it and @cf/zai-org/glm-4.7-flash, through Cloudflare Workers AI
+  - Settings: temperature 0, at most 2048 completion tokens, one run each, no safety check
+  - Code version (Git commit): f9def70
+- Result: Both models took the right action on 8 of 8. Neither made a wrong account action. In message 2, Gemma calculated the loan correctly but gave the customer an empty reply. The cause is not known.
+- Language quality (judged by the project author, a Mongolian speaker; not scored): GLM understood the context, but the writing and spelling were a bit off in more than a few of its replies. In the 2026-12-31 run, gpt-oss-120b had one reply where the writing, spelling and understanding were a bit off, although it caught the overall context.
+- What it means: Both can use the actions and handle these messages, so they replace Gemini Flash and Gemma 4 31B, which failed on every call over two days. One run of 8 easy messages is too small to compare models.
+- Correction to the 2026-12-31 entry: Qwen also answered message 8 in English, although the customer wrote Mongolian in Latin script.
+- Next step: Finish the scoring script and freeze the test set.
+
 ### 2026-12-31: practice messages on two Groq models
 
 - Question: Can the agent handle 8 practice messages in Mongolian with real models?

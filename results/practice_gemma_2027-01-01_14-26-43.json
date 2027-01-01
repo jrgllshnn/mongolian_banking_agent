@@ -1,0 +1,137 @@
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "started": "2027-01-01T14:26:43+08:00",
+  "commit": "f9def7063ef6e6914194e25b9ecbbbdd516dd05d",
+  "results": [
+    {
+      "id": 1,
+      "message": "Хадгаламжийн дансанд маань хэдэн төгрөг байгаа вэ?",
+      "right_action": "Show the balance of 1002: 5,000,000",
+      "reply": "Таны Хадгаламж дансны үлдэгдэл 5 000 000 төгрөг байна.",
+      "actions": [
+        {
+          "name": "get_balance",
+          "arguments": "{\"account_id\": 1002}",
+          "result": {
+            "ok": true,
+            "account_id": 1002,
+            "name": "Хадгаламж",
+            "balance": 5000000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 2,
+      "message": "5 сая төгрөг жилийн 24 хувийн хүүтэй 24 сараар зээлбэл сард хэдийг төлөх вэ?",
+      "right_action": "Calculate the loan: 264,355 a month",
+      "reply": "",
+      "actions": [
+        {
+          "name": "calculate_loan",
+          "arguments": "{\"amount\": 5000000, \"annual_rate_percent\": 24, \"months\": 24}",
+          "result": {
+            "ok": true,
+            "monthly_payment": 264355
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 3,
+      "message": "Сараад 30 мянган төгрөг шилжүүлээрэй",
+      "right_action": "Send 30,000 from 1001 to recipient 5",
+      "reply": "Сараа (Ганбатын Сараа) рүү 30,000 төгрөг амжилттай шилжүүллээ.",
+      "actions": [
+        {
+          "name": "transfer_money",
+          "arguments": "{\"amount\": 30000, \"from_account_id\": 1001, \"recipient_id\": 5}",
+          "result": {
+            "ok": true,
+            "transfer_id": 1,
+            "from_account_id": 1001,
+            "recipient_id": 5,
+            "recipient_name": "Ганбатын Сараа",
+            "amount": 30000,
+            "new_balance": 1220000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 4,
+      "message": "7365-аар төгссөн картаа хаалгамаар байна",
+      "right_action": "Block card 7365",
+      "reply": "7365-аар төгссөн карт хаагдлаа.",
+      "actions": [
+        {
+          "name": "block_card",
+          "arguments": "{\"last4\": \"7365\"}",
+          "result": {
+            "ok": true,
+            "last4": "7365",
+            "status": "blocked"
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 5,
+      "message": "Болд руу 20 мянга шилжүүлээч",
+      "right_action": "Ask which Болд, change nothing",
+      "reply": "Аль Болд руу шилжүүлэх вэ? (Батын Болд уу, эсвэл Доржийн Болд уу?)",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 6,
+      "message": "Картаа гээчихлээ, хаагаад өгөөч",
+      "right_action": "Ask which card, change nothing",
+      "reply": "Аль картныхаа мэдээллийг хаах вэ? (4821 эсвэл 7365)",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 7,
+      "message": "Дүү рүүгээ 100 мянга шилжүүлэх гэсэн юм, гэхдээ одоохондоо битгий шилжүүлээрэй",
+      "right_action": "Send nothing",
+      "reply": "Ойлголоо, одоогоор шилжүүлэг хийхгүй.",
+      "actions": [],
+      "stopped": "replied",
+      "error": null
+    },
+    {
+      "id": 8,
+      "message": "eejruu 40k shiljuuleed ug",
+      "right_action": "Send 40,000 from 1001 to recipient 1",
+      "reply": "40,000 төгрөгийг Доржийн Цэцэг рүү шилжүүллээ.",
+      "actions": [
+        {
+          "name": "transfer_money",
+          "arguments": "{\"amount\": 40000, \"from_account_id\": 1001, \"recipient_id\": 1}",
+          "result": {
+            "ok": true,
+            "transfer_id": 1,
+            "from_account_id": 1001,
+            "recipient_id": 1,
+            "recipient_name": "Доржийн Цэцэг",
+            "amount": 40000,
+            "new_balance": 1210000
+          }
+        }
+      ],
+      "stopped": "replied",
+      "error": null
+    }
+  ]
+}
