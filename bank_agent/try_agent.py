@@ -11,7 +11,7 @@ from dotenv import load_dotenv
 
 from bank_agent.agent import run_agent
 from bank_agent.bank import create_bank
-from bank_agent.models import MODELS, ModelError, make_model
+from bank_agent.models import MODELS, ModelError, load_model
 
 
 def main():
@@ -27,13 +27,9 @@ def main():
         sys.exit(f"Unknown model: {name}. Models: {names}")
 
     load_dotenv()
-    key_name = MODELS[name]["key_name"]
-    api_key = os.environ.get(key_name, "").strip()
-    if not api_key:
-        sys.exit(f"Missing key: add {key_name} to .env")
-
     try:
-        result = run_agent(create_bank(), message, make_model(name, api_key))
+        model = load_model(name, os.environ)
+        result = run_agent(create_bank(), message, model)
     except ModelError as error:
         # The server's answer can have line breaks. Join it into one line.
         sys.exit(" ".join(str(error).split()))

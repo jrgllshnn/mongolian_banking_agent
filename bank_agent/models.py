@@ -1,14 +1,16 @@
 """Connects the agent to real models.
 
 make_model returns a function that run_agent can call as model(messages, tools).
+load_model does the same, but takes the key and the account id from the environment.
 """
 
 import requests
 
 _GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-_GOOGLE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+_CLOUDFLARE_URL = "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/v1/chat/completions"
 
 # Short name -> where to send the request, which key to use and the model's full id.
+# account_name is there only if the url needs an account id.
 MODELS = {
     "qwen": {
         "url": _GROQ_URL,
@@ -20,15 +22,17 @@ MODELS = {
         "key_name": "GROQ_API_KEY",
         "model_id": "openai/gpt-oss-120b",
     },
-    "gemini": {
-        "url": _GOOGLE_URL,
-        "key_name": "GEMINI_API_KEY",
-        "model_id": "gemini-3.8-flash",
-    },
     "gemma": {
-        "url": _GOOGLE_URL,
-        "key_name": "GEMINI_API_KEY",
-        "model_id": "gemma-4-31b-it",
+        "url": _CLOUDFLARE_URL,
+        "key_name": "CLOUDFLARE_API_TOKEN",
+        "account_name": "CLOUDFLARE_ACCOUNT_ID",
+        "model_id": "@cf/google/gemma-4-26b-a4b-it",
+    },
+    "glm": {
+        "url": _CLOUDFLARE_URL,
+        "key_name": "CLOUDFLARE_API_TOKEN",
+        "account_name": "CLOUDFLARE_ACCOUNT_ID",
+        "model_id": "@cf/zai-org/glm-4.7-flash",
     },
 }
 
@@ -38,7 +42,10 @@ MAX_ERROR_CHARACTERS = 500
 
 
 class ModelError(Exception):
-    """A model call failed. The text never contains the API key."""
+    """A model could not be loaded or called.
+
+    The text never contains the API key or the account id.
+    """
 
 
 def _is_valid_tool_call(call):
@@ -77,14 +84,24 @@ def _read_message(response):
     return message
 
 
-def make_model(name, api_key, post=requests.post):
+def _hide_secrets(text, api_key, account_id):
+    """Return the text with the key and the account id replaced."""
+    text = text.replace(api_key, "[key]")
+    if account_id:
+        text = text.replace(account_id, "[account]")
+    return text
+
+
+def make_model(name, api_key, post=requests.post, account_id=None):
     """Return a function model(messages, tools) that calls the named model once."""
     settings = MODELS[name]
+    # A url without {account_id} stays as it is.
+    url = settings["url"].format(account_id=account_id)
 
     def model(messages, tools):
         try:
             response = post(
-                settings["url"],
+                url,
                 headers={"Authorization": f"Bearer {api_key}"},
                 json={
                     "model": settings["model_id"],
@@ -96,15 +113,33 @@ def make_model(name, api_key, post=requests.post):
                 timeout=TIMEOUT_SECONDS,
             )
         except requests.RequestException as error:
-            safe_error = str(error).replace(api_key, "[key]")
-            # "from None" hides the original error, which could show the key.
+            safe_error = _hide_secrets(str(error), api_key, account_id)
+            # "from None" hides the original error, which could show the key or the account id.
             raise ModelError(f"Could not reach the model: {safe_error}") from None
 
         if response.status_code != 200:
-            # Hide the key before cutting, so that no part of it is left at the end.
-            safe_text = response.text.replace(api_key, "[key]")[:MAX_ERROR_CHARACTERS]
+            # Hide the secrets before cutting, so that no part of them is left at the end.
+            safe_text = _hide_secrets(response.text, api_key, account_id)[:MAX_ERROR_CHARACTERS]
             raise ModelError(f"The model returned status {response.status_code}: {safe_text}")
 
         return _read_message(response)
 
     return model
+
+
+def _read_value(env, name):
+    """Return the named value from env, or raise ModelError if it is missing or blank."""
+    value = env.get(name, "").strip()
+    if not value:
+        raise ModelError(f"Missing key: add {name} to .env")
+    return value
+
+
+def load_model(name, env, post=requests.post):
+    """Return the named model, with its key and account id taken from env."""
+    settings = MODELS[name]
+    api_key = _read_value(env, settings["key_name"])
+    account_id = None
+    if "account_name" in settings:
+        account_id = _read_value(env, settings["account_name"])
+    return make_model(name, api_key, post, account_id)

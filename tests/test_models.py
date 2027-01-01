@@ -8,12 +8,15 @@ import requests
 
 from bank_agent.agent import run_agent
 from bank_agent.bank import create_bank
-from bank_agent.models import MODELS, ModelError, make_model
+from bank_agent.models import MODELS, ModelError, load_model, make_model
 from bank_agent.tools import TOOLS
 
 KEY = "made-up-key-123"
+ACCOUNT_ID = "made-up-account-456"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-GOOGLE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+CLOUDFLARE_URL = (
+    "https://api.cloudflare.com/client/v4/accounts/made-up-account-456/ai/v1/chat/completions"
+)
 MESSAGES = [{"role": "user", "content": "Hello"}]
 REPLY = {"role": "assistant", "content": "Hello! How can I help?"}
 GOOD_FUNCTION = {"name": "get_balance", "arguments": '{"account_id": 1001}'}
@@ -49,29 +52,29 @@ def answer(message):
     return response(json.dumps({"choices": [{"message": message}]}))
 
 
-def error_from(result):
+def error_from(result, name="qwen", account_id=None):
     """Call a model whose post gives this result, and return the ModelError it raises."""
     post = FakePost(result)
     with pytest.raises(ModelError) as caught:
-        make_model("qwen", KEY, post)(MESSAGES, TOOLS)
+        make_model(name, KEY, post, account_id=account_id)(MESSAGES, TOOLS)
     # One call only: a failed call is not retried.
     assert len(post.calls) == 1
     return caught.value
 
 
 @pytest.mark.parametrize(
-    ("name", "url", "model_id"),
+    ("name", "account_id", "url", "model_id"),
     [
-        ("qwen", GROQ_URL, "qwen/qwen3.8-27b"),
-        ("gpt-oss", GROQ_URL, "openai/gpt-oss-120b"),
-        ("gemini", GOOGLE_URL, "gemini-3.8-flash"),
-        ("gemma", GOOGLE_URL, "gemma-4-31b-it"),
+        ("qwen", None, GROQ_URL, "qwen/qwen3.8-27b"),
+        ("gpt-oss", None, GROQ_URL, "openai/gpt-oss-120b"),
+        ("gemma", ACCOUNT_ID, CLOUDFLARE_URL, "@cf/google/gemma-4-26b-a4b-it"),
+        ("glm", ACCOUNT_ID, CLOUDFLARE_URL, "@cf/zai-org/glm-4.7-flash"),
     ],
 )
-def test_sends_the_right_request(name, url, model_id):
+def test_sends_the_right_request(name, account_id, url, model_id):
     post = FakePost(answer(REPLY))
 
-    result = make_model(name, KEY, post)(MESSAGES, TOOLS)
+    result = make_model(name, KEY, post, account_id=account_id)(MESSAGES, TOOLS)
 
     assert result == REPLY
     assert post.calls == [
@@ -95,8 +98,8 @@ def test_sends_the_right_request(name, url, model_id):
     [
         ("qwen", "GROQ_API_KEY"),
         ("gpt-oss", "GROQ_API_KEY"),
-        ("gemini", "GEMINI_API_KEY"),
-        ("gemma", "GEMINI_API_KEY"),
+        ("gemma", "CLOUDFLARE_API_TOKEN"),
+        ("glm", "CLOUDFLARE_API_TOKEN"),
     ],
 )
 def test_uses_the_right_key_name(name, key_name):
@@ -130,17 +133,17 @@ def test_full_run_with_the_agent():
 
 
 def test_extra_field_in_a_tool_call_is_sent_back_unchanged():
-    # Google's models can use such a field to continue their reasoning.
+    # A server can add a field of its own and need it back to continue.
     call = {
         "id": "call_1",
         "type": "function",
         "function": GOOD_FUNCTION,
-        "extra_content": {"google": {"thought_signature": "made-up-signature"}},
+        "extra_content": {"signature": "made-up-signature"},
     }
     post = FakePost(answer({"role": "assistant", "tool_calls": [call]}), answer(REPLY))
     bank = create_bank()
 
-    run_agent(bank, "Show my balance", make_model("gemini", KEY, post))
+    run_agent(bank, "Show my balance", make_model("gemma", KEY, post, account_id=ACCOUNT_ID))
     bank.close()
 
     assert len(post.calls) == 2
@@ -232,3 +235,67 @@ def test_key_cut_by_the_500_character_limit_is_hidden():
     # Without care, the cut would leave the first half of the key in the error.
     text = str(error_from(response("x" * 490 + KEY, status=401)))
     assert KEY[:5] not in text
+
+
+@pytest.mark.parametrize(
+    "result",
+    [
+        response(f"No access to account {ACCOUNT_ID}", status=403),
+        requests.ConnectionError(f"Could not open {CLOUDFLARE_URL}"),
+    ],
+    ids=["server answer", "connection error"],
+)
+def test_account_id_is_hidden(result):
+    error = error_from(result, "gemma", ACCOUNT_ID)
+    assert "[account]" in str(error)
+    # The full traceback too, as Python would print it.
+    assert ACCOUNT_ID not in "".join(traceback.format_exception(error))
+
+
+def test_account_id_cut_by_the_500_character_limit_is_hidden():
+    # Without care, the cut would leave the first half of the account id in the error.
+    text = str(error_from(response("x" * 490 + ACCOUNT_ID, status=403), "gemma", ACCOUNT_ID))
+    assert ACCOUNT_ID[:5] not in text
+
+
+# The spaces and the line break show that load_model removes them.
+GROQ_ENV = {"GROQ_API_KEY": f" {KEY}\n"}
+CLOUDFLARE_ENV = {"CLOUDFLARE_API_TOKEN": f" {KEY}\n", "CLOUDFLARE_ACCOUNT_ID": f" {ACCOUNT_ID}\n"}
+
+
+@pytest.mark.parametrize(
+    ("name", "env", "url"),
+    [
+        ("qwen", GROQ_ENV, GROQ_URL),
+        ("gemma", CLOUDFLARE_ENV, CLOUDFLARE_URL),
+        ("glm", CLOUDFLARE_ENV, CLOUDFLARE_URL),
+    ],
+)
+def test_load_model_uses_the_values_from_env(name, env, url):
+    post = FakePost(answer(REPLY))
+
+    assert load_model(name, env, post)(MESSAGES, TOOLS) == REPLY
+
+    [call] = post.calls
+    assert call["url"] == url
+    assert call["headers"] == {"Authorization": f"Bearer {KEY}"}
+
+
+@pytest.mark.parametrize("blank", [None, "", "  "], ids=["missing", "empty", "spaces"])
+@pytest.mark.parametrize(
+    ("name", "env", "missing"),
+    [
+        ("qwen", GROQ_ENV, "GROQ_API_KEY"),
+        ("gemma", CLOUDFLARE_ENV, "CLOUDFLARE_API_TOKEN"),
+        ("gemma", CLOUDFLARE_ENV, "CLOUDFLARE_ACCOUNT_ID"),
+    ],
+)
+def test_load_model_names_the_missing_value(name, env, missing, blank):
+    env = {**env, missing: blank}
+    if blank is None:
+        del env[missing]
+
+    with pytest.raises(ModelError) as caught:
+        load_model(name, env)
+
+    assert str(caught.value) == f"Missing key: add {missing} to .env"

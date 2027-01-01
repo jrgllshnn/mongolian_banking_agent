@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 
 from bank_agent.agent import run_agent
 from bank_agent.bank import create_bank
-from bank_agent.models import MODELS, ModelError, make_model
+from bank_agent.models import MODELS, ModelError, load_model
 
 ROOT = Path(__file__).resolve().parent.parent
 WAIT_SECONDS = 60
@@ -91,10 +91,10 @@ def main():
         sys.exit(f"Unknown model: {name}. Models: {names}")
 
     load_dotenv()
-    key_name = MODELS[name]["key_name"]
-    api_key = os.environ.get(key_name, "").strip()
-    if not api_key:
-        sys.exit(f"Missing key: add {key_name} to .env")
+    try:
+        model = load_model(name, os.environ)
+    except ModelError as error:
+        sys.exit(str(error))
 
     # Files that Git does not track are left out: new result files must not stop the next run.
     if run_git("status", "--porcelain", "--untracked-files=no"):
@@ -117,7 +117,7 @@ def main():
         print_result(results[-1])
 
     messages = json.loads((ROOT / "data" / "practice.json").read_text(encoding="utf-8"))
-    run_messages(messages, make_model(name, api_key), save)
+    run_messages(messages, model, save)
     print(f"Saved to {path}")
 
 

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from bank_agent import run_practice
+from bank_agent import models, run_practice
 from bank_agent.models import ModelError
 from bank_agent.run_practice import run_messages, save_run
 
@@ -121,6 +121,11 @@ def test_file_is_saved_after_every_message_with_readable_cyrillic(tmp_path):
     assert "Шилжүүллээ." in text
 
 
+def use_model(monkeypatch, model):
+    """Make load_model return this fake model. Its check for missing keys still runs."""
+    monkeypatch.setattr(models, "make_model", lambda *args: model)
+
+
 @pytest.fixture
 def project(tmp_path, monkeypatch):
     """A temporary Git project with one practice message, for running main().
@@ -136,8 +141,9 @@ def project(tmp_path, monkeypatch):
 
     monkeypatch.setattr(run_practice, "ROOT", tmp_path)
     monkeypatch.setattr(run_practice, "load_dotenv", lambda: None)
-    monkeypatch.setattr(run_practice, "make_model", lambda name, api_key: transfer_then_reply)
-    monkeypatch.setenv("GROQ_API_KEY", "made-up-key")
+    use_model(monkeypatch, transfer_then_reply)
+    for name in ("GROQ_API_KEY", "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"):
+        monkeypatch.setenv(name, "made-up-value")
     monkeypatch.setattr("sys.argv", ["run_practice", "qwen"])
     return tmp_path
 
@@ -167,7 +173,7 @@ def test_main_prints_a_model_error(project, monkeypatch, capsys):
     def fails(messages, tools):
         raise ModelError("The model returned status 429:\nslow down")
 
-    monkeypatch.setattr(run_practice, "make_model", lambda name, api_key: fails)
+    use_model(monkeypatch, fails)
 
     run_practice.main()
 
@@ -177,7 +183,7 @@ def test_main_prints_a_model_error(project, monkeypatch, capsys):
 def test_main_saves_and_prints_broken_text_from_a_model(project, monkeypatch, capsys):
     # Half of an emoji. UTF-8 cannot store it, so a plain write or print would crash.
     broken = {"role": "assistant", "content": "Сайн \ud83d"}
-    monkeypatch.setattr(run_practice, "make_model", lambda name, api_key: lambda *_: broken)
+    use_model(monkeypatch, lambda *_: broken)
 
     run_practice.main()
 
@@ -206,6 +212,15 @@ def test_main_stops_on_a_wrong_model_name(project, monkeypatch):
     assert "Unknown model: wrong" in stop_message(project)
 
 
-def test_main_stops_if_the_key_is_missing(project, monkeypatch):
-    monkeypatch.delenv("GROQ_API_KEY")
-    assert "Missing key: add GROQ_API_KEY to .env" in stop_message(project)
+@pytest.mark.parametrize(
+    ("name", "missing"),
+    [
+        ("qwen", "GROQ_API_KEY"),
+        ("gemma", "CLOUDFLARE_API_TOKEN"),
+        ("gemma", "CLOUDFLARE_ACCOUNT_ID"),
+    ],
+)
+def test_main_stops_if_a_key_or_account_id_is_missing(project, monkeypatch, name, missing):
+    monkeypatch.setattr("sys.argv", ["run_practice", name])
+    monkeypatch.delenv(missing)
+    assert stop_message(project) == f"Missing key: add {missing} to .env"
