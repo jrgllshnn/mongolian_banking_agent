@@ -3,6 +3,7 @@
 These tests only read the file. No model and no network.
 """
 
+import hashlib
 import json
 import unicodedata
 from pathlib import Path
@@ -14,6 +15,8 @@ from bank_agent.tools import run_action
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 CHANGING_ACTIONS = {"transfer_money", "block_card"}
+# The test set is frozen. Never change this value or data/test_set.json.
+FROZEN_SHA256 = "66dfa99500d1fc338ecbc3ddf7daac51d80a006975e03e3b744e066e254f4b5c"
 
 
 def read_data(name):
@@ -38,6 +41,11 @@ def action_names(request):
 def has_latin_letter(text):
     """Return True for any Latin letter, also one with an accent."""
     return any(unicodedata.name(character, "").startswith("LATIN ") for character in text)
+
+
+def test_test_set_is_frozen():
+    content = (DATA / "test_set.json").read_bytes()
+    assert hashlib.sha256(content).hexdigest() == FROZEN_SHA256
 
 
 def test_has_40_complete_requests_in_order(requests):
